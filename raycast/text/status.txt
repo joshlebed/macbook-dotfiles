@@ -1,0 +1,14 @@
+---
+name: status
+---
+Give me a status card for everything you're running for me.
+
+1. Refresh first. Re-read the current state of every task you started or I handed you, and of every PR they own. Don't rely on memory.
+2. Group the work into workstreams, ordered by priority. I'll correct the priority order if needed.
+3. Per workstream: name, a one-line goal, a big prominent link to its owner task (the one I'd message to steer it), then one row per main work item with:
+   - the item name
+   - a link to its task(s) and links to its PR(s), if applicable
+   - a short status pill (e.g. working / blocked / done)
+   - a one-line note only when I must act or something is blocked
+4. Leave out finished work and supporting tasks (reviews, research, verification runs).
+5. Render it as one visual card with inline HTML. use color and formatting appropriately to make it easy to parse visually.
