@@ -246,6 +246,7 @@ retire_symlink() {
     if git -C "$dir" cat-file -e "HEAD:./$name" 2>/dev/null; then
         if git -C "$dir" checkout HEAD -- "$name" 2>/dev/null; then
             log_create "Removed stale symlink, restored tracked file: $name"
+            clear_failed_stash_pop "$dir" "$name" "$dest"
         else
             log_warning "Removed stale symlink: $name (could not restore tracked file; check git status in $dir)"
         fi
@@ -253,6 +254,63 @@ retire_symlink() {
         log_create "Removed stale symlink: $name"
     fi
     ((TOTAL_CREATED++))
+}
+
+# If a pull already tripped over the link, removing it is not enough. `omz
+# update` autostashes, pulls, then pops the stash; the pop conflicts with
+# upstream's change to the same file and leaves two more things behind:
+#
+#   - upstream's copy parked beside the link as "<name>~Updated upstream",
+#     unmerged in the index. An unmerged index fails every later pull ("needs
+#     merge"), so this is what keeps `omz update` broken after the link is gone.
+#   - the autostash itself, which a conflicted pop does not drop.
+#
+# Same narrowness as retire_symlink: a parked copy is deleted only if it is
+# identical to the tracked file just restored, and the stash is dropped only
+# if the link is the single thing in it.
+clear_failed_stash_pop() {
+    local dir="$1" name="$2" dest="$3"
+    local sides side path
+
+    # Collected up front, not streamed into the loop: `git diff` holds
+    # index.lock while it runs, and the `git rm` below needs that lock.
+    sides=$(git -C "$dir" diff --name-only --diff-filter=U --relative -- "$name~*" 2>/dev/null)
+
+    while IFS= read -r side; do
+        [[ -n "$side" ]] || continue
+        if ! git -C "$dir" rm -q --cached -- "$side" 2>/dev/null; then
+            log_warning "Could not clear unmerged path: $dir/$side (check git status in $dir)"
+            continue
+        fi
+        [[ -e "$dir/$side" ]] || continue
+        if cmp -s "$dir/$side" "$dir/$name"; then
+            rm -f "$dir/$side"
+            log_create "Removed conflict leftover: $side"
+        else
+            log_warning "Kept conflict leftover, it differs from $name: $dir/$side"
+        fi
+    done <<< "$sides"
+
+    path="$(git -C "$dir" rev-parse --show-prefix 2>/dev/null)$name"
+    if stash_holds_only_link "$dir" "$path" "$dest"; then
+        git -C "$dir" stash drop -q 'stash@{0}' &&
+            log_create "Dropped autostash that held only the stale symlink"
+    fi
+}
+
+# True when the newest stash in $dir changes exactly one thing: $path (relative
+# to the repo root) becoming a link to $dest. Anything else in it -- another
+# file, something staged, untracked files (^3) -- and the stash is not ours.
+stash_holds_only_link() {
+    local dir="$1" path="$2" dest="$3"
+
+    git -C "$dir" rev-parse -q --verify 'stash@{0}^3' >/dev/null 2>&1 && return 1
+    [[ "$(git -C "$dir" diff --name-only 'stash@{0}^1' 'stash@{0}' 2>/dev/null)" == "$path" ]] || return 1
+    case "$(git -C "$dir" diff --name-only 'stash@{0}^1' 'stash@{0}^2' 2>/dev/null)" in
+        ""|"$path") ;;
+        *) return 1 ;;
+    esac
+    [[ "$(git -C "$dir" cat-file -p "stash@{0}:$path" 2>/dev/null)" == "$dest" ]]
 }
 
 # ----------------------------------------------------------------------------

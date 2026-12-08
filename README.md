@@ -169,6 +169,13 @@ when the link was covering a file tracked by a git checkout, restores that
 file. This is what bit `omz update` (`agnoster.zsh-theme: needs merge`): the
 old theme symlink was left inside `~/.oh-my-zsh` after its mapping was deleted.
 
+The symptom on a machine that still has the link is
+`[oh-my-zsh] theme 'agnoster' not found` at every shell start; the fix is
+`./scripts/link-files.sh --type retired`. One run is enough even if an update
+has already collided with the link: it also clears what the failed stash-pop
+left behind (the unmerged `agnoster.zsh-theme~Updated upstream` copy and the
+autostash), which would otherwise keep failing every later update.
+
 ### Local Environment Secrets
 
 Local-only shell secrets live in `~/.environment-specifics.zshrc`, which is
