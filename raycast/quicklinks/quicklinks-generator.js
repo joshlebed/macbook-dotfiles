@@ -181,8 +181,8 @@ const editorLinks = [
     link: "~/code/gentrace-dev-shell-scripts/gentrace_aliases.sh",
   },
   {
-    name: "Libsync",
-    link: "~/code/lib-sync/",
+    name: "libsync",
+    link: "~/code/libsync/",
   },
   {
     name: "Build Raycast Text Paste Scripts",

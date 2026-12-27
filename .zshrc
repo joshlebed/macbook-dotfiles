@@ -201,7 +201,7 @@ esac
 alias claude-danger="claude --dangerously-skip-permissions"
 
 # libsync
-LIBSYNC_REPO_DIRECTORY="$HOME/code/lib-sync" # update to the path to the repo on your machine
+LIBSYNC_REPO_DIRECTORY="$HOME/code/libsync" # update to the path to the repo on your machine
 alias libsync-dev="cd ${LIBSYNC_REPO_DIRECTORY} && rye run libsync"
 alias libsync-run-sync="cd ${LIBSYNC_REPO_DIRECTORY} && ${LIBSYNC_REPO_DIRECTORY}/scripts/run_sync.sh"
 alias libsync-run-sync-edit="cd ${LIBSYNC_REPO_DIRECTORY} && code ${LIBSYNC_REPO_DIRECTORY}/scripts/run_sync.sh"
